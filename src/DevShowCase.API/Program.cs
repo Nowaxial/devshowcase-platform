@@ -13,7 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 // --- 1. Database ---
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
 // --- 2. Identity ---
 builder.Services.AddIdentity<User, IdentityRole>(options =>

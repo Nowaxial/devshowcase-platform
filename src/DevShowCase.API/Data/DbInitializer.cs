@@ -19,6 +19,8 @@ public static class DbInitializer
             
             // Seed Themes if empty
             if (!context.Themes.Any())
+
+
             {
                 var themes = new List<Theme>()
                 {

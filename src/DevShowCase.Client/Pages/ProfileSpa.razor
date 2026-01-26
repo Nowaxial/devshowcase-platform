@@ -1,0 +1,450 @@
+@page "/{username}/profile"
+@layout EmptyLayout
+@using DevShowcase.Shared.DTOs.Public
+@using DevShowcase.Client.Services
+@using Microsoft.AspNetCore.Authorization
+@attribute [AllowAnonymous]
+@implements IDisposable
+@inject IJSRuntime JS
+
+<PageTitle>@(Portfolio?.FirstName + " " + Portfolio?.LastName ?? "Profile") - Portfolio</PageTitle>
+
+<link href="/css/profile-spa.css" rel="stylesheet" />
+<script src="/js/profile-spa.js"></script>
+
+@if (Portfolio == null)
+{
+    @if (!PortfolioState.IsLoading)
+    {
+        <MudContainer MaxWidth="MaxWidth.Small" Class="mt-16 text-center">
+            <MudText Typo="Typo.h4">Portfolio Not Found</MudText>
+            <MudText Typo="Typo.body1" Class="mt-2">The requested user portfolio could not be found.</MudText>
+        </MudContainer>
+    }
+}
+else
+{
+    <div class="profile-spa-container">
+        <!-- Fixed Navigation Sidebar -->
+        <div class="profile-nav-sidebar @(isNavOpen ? "open" : "")">
+            <div class="nav-header">
+                <div class="nav-profile-info">
+                    @if (!string.IsNullOrEmpty(Portfolio.ProfileImageUrl))
+                    {
+                        <img src="@Portfolio.ProfileImageUrl" alt="@Portfolio.FirstName" class="nav-avatar" />
+                    }
+                    else
+                    {
+                        <div class="nav-avatar-placeholder">
+                            @(Portfolio.FirstName?.FirstOrDefault())@(Portfolio.LastName?.FirstOrDefault())
+                        </div>
+                    }
+                    <div class="nav-profile-text">
+                        <h3>@Portfolio.FirstName @Portfolio.LastName</h3>
+                        <p>@Portfolio.Bio</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item @(activeSection == "overview" ? "active" : "")" @onclick="@(() => ScrollToSection("overview"))">
+                    <MudIcon Icon="@Icons.Material.Filled.Home" Size="Size.Small" />
+                    <span>Overview</span>
+                </button>
+                <button class="nav-item @(activeSection == "about" ? "active" : "")" @onclick="@(() => ScrollToSection("about"))">
+                    <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" />
+                    <span>About</span>
+                </button>
+                <button class="nav-item @(activeSection == "experience" ? "active" : "")" @onclick="@(() => ScrollToSection("experience"))">
+                    <MudIcon Icon="@Icons.Material.Filled.Work" Size="Size.Small" />
+                    <span>Experience</span>
+                </button>
+                <button class="nav-item @(activeSection == "education" ? "active" : "")" @onclick="@(() => ScrollToSection("education"))">
+                    <MudIcon Icon="@Icons.Material.Filled.School" Size="Size.Small" />
+                    <span>Education</span>
+                </button>
+                <button class="nav-item @(activeSection == "skills" ? "active" : "")" @onclick="@(() => ScrollToSection("skills"))">
+                    <MudIcon Icon="@Icons.Material.Filled.Code" Size="Size.Small" />
+                    <span>Skills</span>
+                </button>
+                <button class="nav-item @(activeSection == "projects" ? "active" : "")" @onclick="@(() => ScrollToSection("projects"))">
+                    <MudIcon Icon="@Icons.Material.Filled.Folder" Size="Size.Small" />
+                    <span>Projects</span>
+                </button>
+                <button class="nav-item @(activeSection == "contact" ? "active" : "")" @onclick="@(() => ScrollToSection("contact"))">
+                    <MudIcon Icon="@Icons.Material.Filled.Email" Size="Size.Small" />
+                    <span>Contact</span>
+                </button>
+            </nav>
+
+            <div class="nav-footer">
+                <div class="social-links">
+                    @if (!string.IsNullOrEmpty(Portfolio.Email))
+                    {
+                        <a href="mailto:@Portfolio.Email" target="_blank" class="social-icon">
+                            <MudIcon Icon="@Icons.Material.Filled.Email" Size="Size.Small" />
+                        </a>
+                    }
+                    @if (!string.IsNullOrEmpty(Portfolio.GithubUrl))
+                    {
+                        <a href="@Portfolio.GithubUrl" target="_blank" class="social-icon">
+                            <MudIcon Icon="@Icons.Custom.Brands.GitHub" Size="Size.Small" />
+                        </a>
+                    }
+                    @if (!string.IsNullOrEmpty(Portfolio.LinkedInUrl))
+                    {
+                        <a href="@Portfolio.LinkedInUrl" target="_blank" class="social-icon">
+                            <MudIcon Icon="@Icons.Custom.Brands.LinkedIn" Size="Size.Small" />
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Nav Toggle -->
+        <button class="mobile-nav-toggle" @onclick="ToggleNav">
+            <MudIcon Icon="@(isNavOpen ? Icons.Material.Filled.Close : Icons.Material.Filled.Menu)" />
+        </button>
+
+        <!-- Main Content Area -->
+        <div class="profile-content-area">
+            <!-- Overview Section -->
+            <section id="overview" class="content-section overview-section">
+                <div class="section-content">
+                    <div class="hero-content">
+                        <div class="hero-badge">
+                            <MudIcon Icon="@Icons.Material.Filled.Verified" Size="Size.Small" />
+                            <span>Available for opportunities</span>
+                        </div>
+                        <h1 class="hero-title">
+                            Hi, I'm <span class="gradient-text">@Portfolio.FirstName</span>
+                        </h1>
+                        <p class="hero-subtitle">@Portfolio.Bio</p>
+                        <p class="hero-description">@Portfolio.AboutMe</p>
+                        
+                        <div class="hero-actions">
+                            <MudButton Variant="Variant.Filled" 
+                                      Color="Color.Primary" 
+                                      Size="Size.Large"
+                                      StartIcon="@Icons.Material.Filled.Download"
+                                      Href="@($"/{username}/cv")">
+                                Download CV
+                            </MudButton>
+                            <MudButton Variant="Variant.Outlined" 
+                                      Color="Color.Primary" 
+                                      Size="Size.Large"
+                                      StartIcon="@Icons.Material.Filled.Email"
+                                      OnClick="@(() => ScrollToSection("contact"))">
+                                Get in Touch
+                            </MudButton>
+                        </div>
+
+                        <div class="hero-stats">
+                            <div class="stat-item">
+                                <div class="stat-value">@Portfolio.Projects.Count()</div>
+                                <div class="stat-label">Projects</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">@Portfolio.Experiences.Count()</div>
+                                <div class="stat-label">Experience</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">@Portfolio.Skills.Count()</div>
+                                <div class="stat-label">Skills</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About Section -->
+            <section id="about" class="content-section">
+                <div class="section-content">
+                    <h2 class="section-title">
+                        <MudIcon Icon="@Icons.Material.Filled.Person" Class="section-icon" />
+                        About Me
+                    </h2>
+                    <div class="about-grid">
+                        <div class="about-text">
+                            <p>@Portfolio.AboutMe</p>
+                            @if (!string.IsNullOrEmpty(Portfolio.Location))
+                            {
+                                <div class="info-item">
+                                    <MudIcon Icon="@Icons.Material.Filled.LocationOn" Size="Size.Small" />
+                                    <span>@Portfolio.Location</span>
+                                </div>
+                            }
+                        </div>
+                        <div class="about-highlights">
+                            <div class="highlight-card">
+                                <MudIcon Icon="@Icons.Material.Filled.Code" Color="Color.Primary" />
+                                <h4>Top Technologies</h4>
+                                <div class="tech-icons">
+                                    @foreach (var tech in Portfolio.TechStacks.Take(6))
+                                    {
+                                        <MudTooltip Text="@tech.Name">
+                                            @if (!string.IsNullOrEmpty(tech.IconUrl))
+                                            {
+                                                <img src="@tech.IconUrl" alt="@tech.Name" class="tech-icon" />
+                                            }
+                                            else
+                                            {
+                                                <MudChip T="string" Size="Size.Small">@tech.Name</MudChip>
+                                            }
+                                        </MudTooltip>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Experience Section -->
+            @if (Portfolio.Experiences.Any())
+            {
+                <section id="experience" class="content-section">
+                    <div class="section-content">
+                        <h2 class="section-title">
+                            <MudIcon Icon="@Icons.Material.Filled.Work" Class="section-icon" />
+                            Work Experience
+                        </h2>
+                        <div class="timeline">
+                            @foreach (var exp in Portfolio.Experiences.OrderByDescending(e => e.StartDate))
+                            {
+                                <div class="timeline-item">
+                                    <div class="timeline-marker"></div>
+                                    <div class="timeline-content">
+                                        <div class="timeline-header">
+                                            <div>
+                                                <h3>@exp.Position</h3>
+                                                <p class="company">@exp.Company</p>
+                                            </div>
+                                            <div class="timeline-meta">
+                                                <span class="date">
+                                                    @exp.StartDate.ToString("MMM yyyy") - @(exp.IsCurrent ? "Present" : exp.EndDate?.ToString("MMM yyyy"))
+                                                </span>
+                                                @if (!string.IsNullOrEmpty(exp.Location))
+                                                {
+                                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@exp.Location</MudChip>
+                                                }
+                                            </div>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(exp.EmploymentType))
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Class="mb-2">@exp.EmploymentType</MudChip>
+                                        }
+                                        <p class="description">@exp.Description</p>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </section>
+            }
+
+            <!-- Education Section -->
+            @if (Portfolio.Education.Any())
+            {
+                <section id="education" class="content-section">
+                    <div class="section-content">
+                        <h2 class="section-title">
+                            <MudIcon Icon="@Icons.Material.Filled.School" Class="section-icon" />
+                            Education
+                        </h2>
+                        <div class="education-grid">
+                            @foreach (var edu in Portfolio.Education.OrderByDescending(e => e.StartDate))
+                            {
+                                <div class="education-card">
+                                    <div class="edu-icon">
+                                        <MudIcon Icon="@Icons.Material.Filled.School" Color="Color.Primary" Size="Size.Large" />
+                                    </div>
+                                    <div class="edu-content">
+                                        <h3>@edu.Institution</h3>
+                                        <p class="degree">@edu.Degree</p>
+                                        <p class="edu-date">@edu.StartDate.ToString("yyyy") - @(edu.EndDate?.ToString("yyyy") ?? "Present")</p>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </section>
+            }
+
+            <!-- Skills Section -->
+            @if (Portfolio.Skills.Any())
+            {
+                <section id="skills" class="content-section">
+                    <div class="section-content">
+                        <h2 class="section-title">
+                            <MudIcon Icon="@Icons.Material.Filled.Code" Class="section-icon" />
+                            Skills & Technologies
+                        </h2>
+                        <div class="skills-container">
+                            <div class="skills-grid">
+                                @foreach (var skill in Portfolio.Skills)
+                                {
+                                    <div class="skill-card">
+                                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                                        <span>@skill.Name</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            }
+
+            <!-- Projects Section -->
+            @if (Portfolio.Projects.Any())
+            {
+                <section id="projects" class="content-section">
+                    <div class="section-content">
+                        <h2 class="section-title">
+                            <MudIcon Icon="@Icons.Material.Filled.Folder" Class="section-icon" />
+                            Featured Projects
+                        </h2>
+                        <div class="projects-grid">
+                            @foreach (var project in Portfolio.Projects)
+                            {
+                                <div class="project-card">
+                                    @if (!string.IsNullOrEmpty(project.ImageUrl))
+                                    {
+                                        <div class="project-image" style="background-image: url('@project.ImageUrl')"></div>
+                                    }
+                                    else
+                                    {
+                                        <div class="project-image project-placeholder">
+                                            <MudIcon Icon="@Icons.Material.Filled.Code" Size="Size.Large" />
+                                        </div>
+                                    }
+                                    <div class="project-content">
+                                        <h3>@project.Title</h3>
+                                        <p>@project.Description</p>
+                                        <div class="project-tech">
+                                            @foreach(var tech in project.Technologies?.Split(',', StringSplitOptions.RemoveEmptyEntries).Take(4) ?? Enumerable.Empty<string>())
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Variant="Variant.Text">@tech.Trim()</MudChip>
+                                            }
+                                        </div>
+                                        <div class="project-links">
+                                            @if (!string.IsNullOrEmpty(project.GithubUrl))
+                                            {
+                                                <MudButton StartIcon="@Icons.Custom.Brands.GitHub" 
+                                                          Href="@project.GithubUrl" 
+                                                          Target="_blank" 
+                                                          Variant="Variant.Outlined"
+                                                          Size="Size.Small">
+                                                    Code
+                                                </MudButton>
+                                            }
+                                            @if (!string.IsNullOrEmpty(project.ProjectUrl))
+                                            {
+                                                <MudButton StartIcon="@Icons.Material.Filled.Launch" 
+                                                          Href="@project.ProjectUrl" 
+                                                          Target="_blank" 
+                                                          Variant="Variant.Filled"
+                                                          Color="Color.Primary"
+                                                          Size="Size.Small">
+                                                    Live Demo
+                                                </MudButton>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </section>
+            }
+
+            <!-- Contact Section -->
+            <section id="contact" class="content-section contact-section">
+                <div class="section-content">
+                    <h2 class="section-title">
+                        <MudIcon Icon="@Icons.Material.Filled.Email" Class="section-icon" />
+                        Get In Touch
+                    </h2>
+                    <div class="contact-content">
+                        <p class="contact-intro">
+                            I'm currently open for new opportunities. Whether you have a question or just want to say hi, I'll try my best to get back to you!
+                        </p>
+                        <div class="contact-methods">
+                            @if (!string.IsNullOrEmpty(Portfolio.Email))
+                            {
+                                <a href="mailto:@Portfolio.Email" class="contact-card">
+                                    <MudIcon Icon="@Icons.Material.Filled.Email" Color="Color.Primary" Size="Size.Large" />
+                                    <div>
+                                        <h4>Email</h4>
+                                        <p>@Portfolio.Email</p>
+                                    </div>
+                                </a>
+                            }
+                            @if (!string.IsNullOrEmpty(Portfolio.LinkedInUrl))
+                            {
+                                <a href="@Portfolio.LinkedInUrl" target="_blank" class="contact-card">
+                                    <MudIcon Icon="@Icons.Custom.Brands.LinkedIn" Color="Color.Primary" Size="Size.Large" />
+                                    <div>
+                                        <h4>LinkedIn</h4>
+                                        <p>Connect with me</p>
+                                    </div>
+                                </a>
+                            }
+                            @if (!string.IsNullOrEmpty(Portfolio.GithubUrl))
+                            {
+                                <a href="@Portfolio.GithubUrl" target="_blank" class="contact-card">
+                                    <MudIcon Icon="@Icons.Custom.Brands.GitHub" Color="Color.Primary" Size="Size.Large" />
+                                    <div>
+                                        <h4>GitHub</h4>
+                                        <p>Check out my code</p>
+                                    </div>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string username { get; set; } = string.Empty;
+    [Inject] PortfolioStateService PortfolioState { get; set; } = null!;
+    [Inject] ApiService ApiService { get; set; } = null!;
+
+    private PortfolioDto? Portfolio => PortfolioState.CurrentPortfolio;
+    private string activeSection = "overview";
+    private bool isNavOpen = false;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!string.IsNullOrEmpty(username))
+        {
+            await PortfolioState.LoadPortfolioOnceAsync(username, ApiService);
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        PortfolioState.OnChange += StateHasChanged;
+    }
+
+    private async Task ScrollToSection(string sectionId)
+    {
+        activeSection = sectionId;
+        isNavOpen = false; // Close mobile nav
+        await JS.InvokeVoidAsync("scrollToSection", sectionId);
+        StateHasChanged();
+    }
+
+    private void ToggleNav()
+    {
+        isNavOpen = !isNavOpen;
+    }
+
+    public void Dispose()
+    {
+        PortfolioState.OnChange -= StateHasChanged;
+    }
+}

@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "DevShowCaseStart",
+    "Projects": [
+      {
+        "Path": "src\\DevShowCase.API\\DevShowCase.API.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\DevShowCase.Client\\DevShowCase.Client.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
